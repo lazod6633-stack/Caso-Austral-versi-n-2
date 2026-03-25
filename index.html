@@ -1,0 +1,117 @@
+function extractFragments(text, keywords) {
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  return sentences.filter(s =>
+    keywords.some(k => s.toLowerCase().includes(k))
+  ).slice(0, 2);
+}
+
+function generateFeedbackFull(text, m) {
+  const firstSource = m.detected[0] || "la fuente teórica";
+  const secondSource = m.detected[1] || "otra fuente teórica";
+
+  const fragmentsCase = extractFragments(text, ["austral"]);
+  const fragmentsLogic = extractFragments(text, m.logicC);
+  const fragmentsOrder = extractFragments(text, m.orderC);
+
+  // ─── RESUMEN (≈50 palabras) ───
+  const resumen = `El párrafo presenta una estructura reconocible con algunos elementos de organización y sustento teórico. Se valora la incorporación de ciertos conectores y referencias. No obstante, se identifican oportunidades para fortalecer la jerarquización de ideas, profundizar el desarrollo conceptual y explicitar con mayor claridad la relación entre la teoría y el caso analizado.`;
+
+  // ─── 1a ───
+  const p1a = [];
+  const m1a = [];
+
+  if (m.mentionsCase && fragmentsCase.length > 0) {
+    p1a.push(`En "${fragmentsCase[0]}", se presenta el caso Austral Group, lo cual permite situar la idea principal.`);
+  } else {
+    m1a.push(`En el inicio del párrafo no se identifica con claridad la presentación del caso >> Se recomienda introducir explícitamente el caso Austral Group en la idea principal.`);
+  }
+
+  if (m.hasTwoSec) {
+    p1a.push(`Se incorporan fuentes como ${firstSource} y ${secondSource}, lo cual favorece el desarrollo de ideas secundarias.`);
+  } else {
+    m1a.push(`Se observa el uso de ${firstSource}, pero no se identifica una segunda fuente >> Se sugiere integrar otro autor para ampliar el desarrollo.`);
+  }
+
+  if (!m.conceptDev) {
+    m1a.push(`Las ideas vinculadas a ${firstSource} no evidencian desarrollo conceptual claro >> Sería recomendable incorporar definiciones o explicaciones explícitas.`);
+  }
+
+  // ─── 1b ───
+  const p1b = [];
+  const m1b = [];
+
+  if (m.caseProgs.length > 0) {
+    p1b.push(`Se integran elementos del caso como ${m.caseProgs.slice(0,2).join(", ")}, lo cual concreta las ideas.`);
+  } else {
+    m1b.push(`No se identifican ejemplos específicos del caso >> Se recomienda incorporar programas o acciones concretas de Austral Group.`);
+  }
+
+  if (m.caseConn.length === 0) {
+    m1b.push(`No se observa una conexión explícita entre la teoría (${firstSource}) y el caso >> Se sugiere utilizar expresiones como "esto se evidencia en..." para articular ambas dimensiones.`);
+  }
+
+  // ─── 1c ───
+  const p1c = [];
+  const m1c = [];
+
+  if (m.orderC.length > 0 && fragmentsOrder.length > 0) {
+    p1c.push(`En "${fragmentsOrder[0]}", se emplea un conector de orden, lo cual organiza el discurso.`);
+  } else {
+    m1c.push(`No se identifican conectores de orden claros >> Se recomienda estructurar el texto con expresiones como "En primer lugar".`);
+  }
+
+  if (m.logicC.length > 0 && fragmentsLogic.length > 0) {
+    p1c.push(`En "${fragmentsLogic[0]}", se emplea un conector lógico que aporta coherencia.`);
+  } else {
+    m1c.push(`No se identifican conectores lógicos con claridad >> Se sugiere incorporar conectores como "además" o "por lo tanto".`);
+  }
+
+  if (m.reformC.length === 0) {
+    m1c.push(`No se observan reformulaciones >> Se recomienda usar expresiones como "es decir" para clarificar ideas.`);
+  }
+
+  if (m.referents.length === 0) {
+    m1c.push(`No se identifican referentes textuales >> Se sugiere usar expresiones como "dicha empresa" para mejorar la cohesión.`);
+  }
+
+  // ─── 2a ───
+  const p2a = [];
+  const m2a = [];
+
+  if (m.cites > 0) {
+    p2a.push(`Se evidencia el uso de ${firstSource}, lo cual aporta sustento teórico.`);
+  } else {
+    m2a.push(`No se identifican citas teóricas claras >> Se recomienda incorporar referencias en formato APA.`);
+  }
+
+  if (m.caseCites === 0) {
+    m2a.push(`No se identifican citas del caso Austral Group >> Se sugiere incorporar referencias formales del caso.`);
+  }
+
+  if (m.caseConn.length === 0) {
+    m2a.push(`No se evidencia articulación teoría-caso >> Se recomienda explicitar la relación entre ambas.`);
+  }
+
+  // ─── 2b ───
+  const p2b = [];
+  const m2b = [];
+
+  if (m.plag.length === 0) {
+    p2b.push(`No se detectan coincidencias textuales, lo cual sugiere un adecuado parafraseo.`);
+  } else {
+    m2b.push(`Se detecta coincidencia con "${m.plag[0].phrase}" >> Se recomienda reformular con palabras propias.`);
+  }
+
+  if (m.wc > 300) {
+    m2b.push(`El texto presenta ${m.wc} palabras >> Se sugiere ajustar a un máximo de 300.`);
+  }
+
+  return {
+    resumen,
+    sub1a: { positivos: p1a.join(" | "), mejoras: m1a.join(" | ") },
+    sub1b: { positivos: p1b.join(" | "), mejoras: m1b.join(" | ") },
+    sub1c: { positivos: p1c.join(" | "), mejoras: m1c.join(" | ") },
+    sub2a: { positivos: p2a.join(" | "), mejoras: m2a.join(" | ") },
+    sub2b: { positivos: p2b.join(" | "), mejoras: m2b.join(" | ") }
+  };
+}
